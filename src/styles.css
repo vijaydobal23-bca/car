@@ -1,0 +1,202 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Anton", Impact, "Arial Narrow", sans-serif;
+  --color-obsidian: #050507;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100%;
+    overflow-x: clip;
+    background-color: #050507;
+    color: #f4f4f5;
+    font-family: 'Anton', Impact, 'Arial Narrow', sans-serif;
+    letter-spacing: 0.02em;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font-family: inherit;
+    letter-spacing: inherit;
+  }
+}
+
+/* Subtle dark studio radial backdrop */
+.studio-bg {
+  background: radial-gradient(
+    ellipse 68% 52% at 50% 48%,
+    rgba(36, 38, 46, 0.45) 0%,
+    rgba(10, 10, 14, 0.92) 56%,
+    #050507 100%
+  );
+}
+
+/* Frosted dark glass panels */
+.glass-panel {
+  background: rgba(16, 16, 20, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.65);
+}
+
+.glass-pill {
+  background: rgba(14, 14, 18, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+}
+
+/* WebGL Canvas */
+.studio-canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  outline: none;
+}
+
+/* Scroll chapter card transitions */
+.chapter-card {
+  transition:
+    opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.chapter-hidden {
+  opacity: 0;
+  transform: translateY(16px);
+  pointer-events: none;
+}
+.chapter-visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+/* Vertical dashed rail between 3 customizer icons */
+.dashed-rail {
+  background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.25) 50%, transparent 50%);
+  background-size: 1px 8px;
+  background-repeat: repeat-y;
+}
+
+/* Subtle pulse when customizer is highlighted */
+@keyframes panelGlow {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.28);
+  }
+  100% {
+    box-shadow: 0 0 0 14px rgba(255, 255, 255, 0);
+  }
+}
+.highlight-pulse {
+  animation: panelGlow 0.9s ease-out;
+}
+
+/* Custom thin scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #050507;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.32);
+}
+
+/* Lenis smooth scroll helpers */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* Global kinetic text reveal & shimmer effects */
+@keyframes textRevealUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes textShimmer {
+  0% {
+    background-position: -200% center;
+  }
+  100% {
+    background-position: 200% center;
+  }
+}
+
+@keyframes watermarkReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -6%, 0) scale(1.08);
+    letter-spacing: 0.36em;
+  }
+  100% {
+    opacity: 0.14;
+    transform: translate3d(0, -6%, 0) scale(1);
+    letter-spacing: 0.22em;
+  }
+}
+
+.watermark-reveal {
+  animation: watermarkReveal 1.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.reveal-tab {
+  animation: textRevealUp 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.reveal-shimmer {
+  background: linear-gradient(90deg, #ffffff 0%, #ffffff 35%, #ef4444 50%, #ffffff 65%, #ffffff 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: textShimmer 5.5s linear infinite;
+}
+
+/* Staggered text entrance when scroll chapter cards become visible */
+.chapter-visible h3 {
+  animation: textRevealUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
+}
+.chapter-visible p {
+  animation: textRevealUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.16s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .watermark-reveal,
+  .reveal-tab,
+  .reveal-shimmer,
+  .chapter-visible h3,
+  .chapter-visible p {
+    animation: none !important;
+  }
+}
