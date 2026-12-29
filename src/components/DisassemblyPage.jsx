@@ -1,20 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSharedCar } from '../context/SharedCarContext.jsx';
+import { PARTS_CATALOG } from '../data/partsCatalog.js';
+import PartDetailsPanel from './PartDetailsPanel.jsx';
 import RevealText from './RevealText.jsx';
-
-const FOCUS_PRESETS = [
-  { id: 'doors', num: '01', label: 'Scissor Doors', detail: 'Dihedral Hinge · 64°' },
-  { id: 'bay', num: '02', label: 'V12 Bay & Aero', detail: 'Deck · Wing · Exhaust' },
-  { id: 'optics', num: '03', label: 'LED Optics', detail: 'Detached Lens Array' },
-  { id: 'wheels', num: '04', label: 'Wheel Stacks', detail: 'Caliper · Rotor · Tire · Rim' },
-];
-
-const PIN_LABELS = [
-  { id: 'door', text: 'SCISSOR DOOR' },
-  { id: 'bay', text: 'V12 ENGINE BAY' },
-  { id: 'optic', text: 'LED OPTICS' },
-  { id: 'wheel', text: 'WHEEL STACK' },
-];
 
 export default function DisassemblyPage() {
   const { slotsRef } = useSharedCar();
@@ -46,6 +34,10 @@ export default function DisassemblyPage() {
       slotsRef.current.disassembly = null;
     };
   }, [slotsRef, activeFocus]);
+
+  const handleTogglePart = (id) => {
+    setActiveFocus((prev) => (prev === id ? null : id));
+  };
 
   return (
     <section
@@ -114,21 +106,21 @@ export default function DisassemblyPage() {
           </h2>
           <p className="mt-2.5 text-[12px] sm:text-[13px] text-zinc-400 leading-relaxed max-w-[290px]">
             <RevealText effect="clip" delay={320} duration={0.85}>
-              Click any part below to fly the camera straight in — or scroll to tear down the full
-              chassis.
+              Click any pin or card below to fly in and inspect material, strength, weight, and
+              build cost.
             </RevealText>
           </p>
         </div>
 
-        {/* Live 3D-to-2D SVG Leader-Line Callout Pins (desktop) */}
+        {/* Live 3D-to-2D SVG Leader-Line Callout Pins (clickable on desktop!) */}
         <svg className="hidden md:block absolute inset-0 z-20 w-full h-full pointer-events-none">
-          {PIN_LABELS.map((pin, i) => (
-            <g key={pin.id}>
+          {PARTS_CATALOG.map((part, i) => (
+            <g key={part.id}>
               <line
                 ref={(el) => {
                   pinLinesRef.current[i] = el;
                 }}
-                stroke="rgba(255,255,255,0.45)"
+                stroke={activeFocus === part.id ? '#ef4444' : 'rgba(255,255,255,0.45)'}
                 strokeWidth="1"
                 strokeDasharray="3 3"
                 style={{ opacity: 0 }}
@@ -137,7 +129,7 @@ export default function DisassemblyPage() {
                 ref={(el) => {
                   pinDotsRef.current[i] = el;
                 }}
-                r="3.2"
+                r="3.4"
                 fill="#ef4444"
                 style={{ opacity: 0 }}
               />
@@ -145,28 +137,44 @@ export default function DisassemblyPage() {
           ))}
         </svg>
         <div className="hidden md:block absolute inset-0 z-20 pointer-events-none overflow-hidden">
-          {PIN_LABELS.map((pin, i) => (
-            <span
-              key={pin.id}
-              ref={(el) => {
-                pinElsRef.current[i] = el;
-              }}
-              className="absolute top-0 left-0 px-2.5 py-1 rounded bg-black/75 border border-white/15 backdrop-blur-sm text-[9.5px] uppercase tracking-[0.2em] text-zinc-100 whitespace-nowrap will-change-transform"
-              style={{ opacity: 0 }}
-            >
-              {pin.text}
-            </span>
-          ))}
+          {PARTS_CATALOG.map((part, i) => {
+            const isActive = activeFocus === part.id;
+            return (
+              <button
+                key={part.id}
+                type="button"
+                ref={(el) => {
+                  pinElsRef.current[i] = el;
+                }}
+                onClick={() => handleTogglePart(part.id)}
+                className={`absolute top-0 left-0 px-2.5 py-1 rounded border backdrop-blur-sm text-[9.5px] uppercase tracking-[0.2em] whitespace-nowrap will-change-transform cursor-pointer transition-colors ${
+                  isActive
+                    ? 'bg-red-500/85 border-red-400 text-white shadow-[0_0_16px_rgba(239,68,68,0.6)]'
+                    : 'bg-black/75 border-white/20 text-zinc-100 hover:border-red-400 hover:text-white'
+                }`}
+                style={{ opacity: 0, pointerEvents: 'none' }}
+              >
+                {part.num} · {part.pinText}
+              </button>
+            );
+          })}
         </div>
+
+        {/* Part Details Inspector Drawer (opens when any part card or 3D pin is clicked) */}
+        <PartDetailsPanel
+          partId={activeFocus && activeFocus !== 'full' ? activeFocus : null}
+          onSelectPart={(id) => setActiveFocus(id)}
+          onClose={() => setActiveFocus(null)}
+        />
 
         {/* Interactive Camera-Focus Buttons */}
         <div className="absolute bottom-11 inset-x-6 sm:inset-x-10 z-20 grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3">
-          {FOCUS_PRESETS.map((item) => {
+          {PARTS_CATALOG.map((item) => {
             const isSelected = activeFocus === item.id;
             return (
               <button
                 key={item.id}
-                onClick={() => setActiveFocus((prev) => (prev === item.id ? null : item.id))}
+                onClick={() => handleTogglePart(item.id)}
                 className={`text-left rounded-xl border backdrop-blur-md px-3.5 py-2.5 transition-all cursor-pointer ${
                   isSelected
                     ? 'border-red-500 bg-red-500/20 shadow-[0_0_24px_rgba(239,68,68,0.28)]'
@@ -178,9 +186,13 @@ export default function DisassemblyPage() {
                     <span className="font-mono text-red-400">{item.num}</span>
                     <span>{item.label}</span>
                   </span>
-                  <span className="text-[9px] text-zinc-500">{isSelected ? 'ACTIVE' : 'VIEW'}</span>
+                  <span className="text-[9px] text-zinc-500">
+                    {isSelected ? 'OPEN' : 'SPECS'}
+                  </span>
                 </div>
-                <div className="mt-0.5 text-[11px] text-zinc-400">{item.detail}</div>
+                <div className="mt-0.5 text-[11px] text-zinc-400">
+                  {item.detail} · <span className="text-zinc-300">{item.cost}</span>
+                </div>
               </button>
             );
           })}

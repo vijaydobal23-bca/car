@@ -1630,6 +1630,7 @@ export default function SharedCarStage({
               if (!lEl || !lnEl || !dtEl) return;
               if (!showPins) {
                 lEl.style.opacity = '0';
+                lEl.style.pointerEvents = 'none';
                 lnEl.style.opacity = '0';
                 dtEl.style.opacity = '0';
                 return;
@@ -1639,6 +1640,7 @@ export default function SharedCarStage({
               projVec.project(disCamera);
               if (projVec.z > 1) {
                 lEl.style.opacity = '0';
+                lEl.style.pointerEvents = 'none';
                 lnEl.style.opacity = '0';
                 dtEl.style.opacity = '0';
                 return;
@@ -1657,6 +1659,7 @@ export default function SharedCarStage({
               lnEl.style.opacity = String(pinOpacity * 0.72);
               lEl.style.transform = `translate3d(${lx.toFixed(1)}px, ${ly.toFixed(1)}px, 0) translate(-50%, -50%)`;
               lEl.style.opacity = String(pinOpacity);
+              lEl.style.pointerEvents = pinOpacity > 0.15 ? 'auto' : 'none';
             });
 
             const pctInt = Math.round(disSmooth * 100);
