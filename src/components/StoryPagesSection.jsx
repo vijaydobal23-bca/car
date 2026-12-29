@@ -6,7 +6,7 @@ import { fetchGlbArrayBuffer } from '../utils/glbCache.js';
 import RevealText from './RevealText.jsx';
 
 const TARGET_CAR_LENGTH = 4.65;
-const STREAMLINE_COUNT = 26;
+const STREAMLINE_COUNT = 22;
 const WAVE_BAR_COUNT = 28;
 
 const easeInOutCubic = (t) =>
@@ -130,13 +130,13 @@ function buildWindStreamlines() {
     }
 
     const curve = new THREE.CatmullRomCurve3(pts);
-    const geo = new THREE.TubeGeometry(curve, 28, 0.009 + (i % 3 === 0 ? 0.005 : 0), 4, false);
-    // Keep only a sliding glowing dash via drawRange
+    const geo = new THREE.TubeGeometry(curve, 28, 0.004 + (i % 4 === 0 ? 0.003 : 0), 4, false);
+    // Keep only a sliding smoke-like dash via drawRange
     const indexCount = geo.index ? geo.index.count : geo.attributes.position.count;
     const mat = new THREE.MeshBasicMaterial({
-      color: i % 4 === 0 ? 0x67e8f9 : 0xdbeafe,
+      color: i % 5 === 0 ? 0xffffff : 0xb4b8c2,
       transparent: true,
-      opacity: 0.45,
+      opacity: 0.28,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
@@ -163,7 +163,6 @@ export default function StoryPagesSection({ modelUrl = '/lambo.glb', customizati
   const page2GroupRef = useRef(null);
   const p1LinesRef = useRef([]);
   const p2LinesRef = useRef([]);
-  const scanLineRef = useRef(null);
   const rpmArcRef = useRef(null);
   const rpmTextRef = useRef(null);
   const speedTextRef = useRef(null);
@@ -242,31 +241,30 @@ export default function StoryPagesSection({ modelUrl = '/lambo.glb', customizati
     camera.position.set(0, 1.35, 7.6);
     camera.lookAt(0, 0.62, 0);
 
-    // Dynamic lighting shifts from cold Wind-Tunnel Cyan (Page 1) -> Molten Crimson (Page 2)
-    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x0b0e14, 0.72);
+    // Dynamic lighting shifts from clean Monochrome Studio (Page 1) -> Crimson Redline (Page 2)
+    const hemiLight = new THREE.HemisphereLight(0xf4f4f5, 0x09090b, 0.78);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xeef6ff, 2.0);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
     keyLight.position.set(5, 8, 7);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.65);
+    const rimLight = new THREE.DirectionalLight(0xe4e4e7, 1.4);
     rimLight.position.set(-7, 4.5, -5);
     scene.add(rimLight);
 
-    const accentPoint = new THREE.PointLight(0x22d3ee, 2.4, 14, 1.6);
-    accentPoint.position.set(0, 2.2, -3.5);
+    const accentPoint = new THREE.PointLight(0xffffff, 1.2, 14, 1.8);
+    accentPoint.position.set(0, 2.4, -3.6);
     scene.add(accentPoint);
 
-    // Glowing architectural scan ring underneath the car
+    // Subtle matte architectural floor ellipse underneath the car
     const ringOuter = new THREE.Mesh(
-      new THREE.RingGeometry(2.85, 2.9, 96),
+      new THREE.RingGeometry(2.85, 2.868, 96),
       new THREE.MeshBasicMaterial({
-        color: 0x38bdf8,
+        color: 0xffffff,
         transparent: true,
-        opacity: 0.45,
+        opacity: 0.14,
         side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
         depthWrite: false,
       })
     );
@@ -275,11 +273,11 @@ export default function StoryPagesSection({ modelUrl = '/lambo.glb', customizati
     scene.add(ringOuter);
 
     const ringInner = new THREE.Mesh(
-      new THREE.RingGeometry(2.25, 2.275, 96),
+      new THREE.RingGeometry(2.25, 2.262, 96),
       new THREE.MeshBasicMaterial({
         color: 0xffffff,
         transparent: true,
-        opacity: 0.16,
+        opacity: 0.07,
         side: THREE.DoubleSide,
       })
     );
@@ -590,10 +588,10 @@ export default function StoryPagesSection({ modelUrl = '/lambo.glb', customizati
       return THREE.MathUtils.clamp(-rect.top / maxTravel, 0, 1);
     };
 
-    const colorCyan = new THREE.Color(0x38bdf8);
-    const colorCrimson = new THREE.Color(0xff2a2a);
-    const colorCoolKey = new THREE.Color(0xeef6ff);
-    const colorWarmKey = new THREE.Color(0xffd6c9);
+    const colorStudio = new THREE.Color(0xe4e4e7);
+    const colorCrimson = new THREE.Color(0xef4444);
+    const colorCoolKey = new THREE.Color(0xffffff);
+    const colorWarmKey = new THREE.Color(0xffe0d6);
     const colorTemp = new THREE.Color();
 
     const worldHlPos = new THREE.Vector3();
@@ -625,13 +623,14 @@ export default function StoryPagesSection({ modelUrl = '/lambo.glb', customizati
       const revTarget = revvingRef.current ? 1 : 0;
       revLevel = THREE.MathUtils.lerp(revLevel, revTarget, 1 - Math.exp(-7 * dt));
 
-      // Color world crossfade: Cold Wind-Tunnel Cyan (0) -> Molten Crimson Redline (1)
+      // Color world crossfade: Clean Obsidian Studio (0) -> Crimson Redline (1)
       const moodMix = THREE.MathUtils.clamp((smoothP - 0.3) / 0.42, 0, 1);
-      colorTemp.lerpColors(colorCyan, colorCrimson, moodMix);
+      colorTemp.lerpColors(colorStudio, colorCrimson, moodMix);
       rimLight.color.copy(colorTemp);
       accentPoint.color.copy(colorTemp);
-      accentPoint.intensity = 2.4 + moodMix * 2.2 + revLevel * 3.0;
+      accentPoint.intensity = 1.2 + moodMix * 2.8 + revLevel * 2.6;
       ringOuter.material.color.copy(colorTemp);
+      ringOuter.material.opacity = 0.12 + moodMix * 0.18;
       keyLight.color.lerpColors(colorCoolKey, colorWarmKey, moodMix);
 
       // Continuous sweeping car motion from Page 1 (profile right-facing) -> head-on surge -> Page 2 (power stance left)
@@ -678,7 +677,7 @@ export default function StoryPagesSection({ modelUrl = '/lambo.glb', customizati
         const alignedStart = rawStart - (rawStart % 3);
         const alignedLen = dashLen - (dashLen % 3);
         r.mesh.geometry.setDrawRange(alignedStart, alignedLen);
-        r.mat.opacity = (1 - moodMix) * (0.34 + Math.min(0.55, vel * 0.6));
+        r.mat.opacity = (1 - moodMix) * (0.18 + Math.min(0.32, vel * 0.4));
       });
 
       // Dynamic camera arc: low sweeping profile -> rising dramatic power reveal
@@ -738,19 +737,13 @@ export default function StoryPagesSection({ modelUrl = '/lambo.glb', customizati
         page2GroupRef.current.style.pointerEvents = p2Vis > 0.3 ? 'auto' : 'none';
       }
 
-      // Sweeping vertical laser scanline on Page 1
-      if (scanLineRef.current) {
-        const scanX = ((elapsed * 0.28) % 1) * 100;
-        scanLineRef.current.style.left = `${scanX}%`;
-        scanLineRef.current.style.opacity = String((1 - moodMix) * 0.32);
-      }
-
-      // Live drafting coordinate readout
+      // Subtle studio heading readout (replaces fake Mach sci-fi readout)
       if (coordRef.current) {
-        const mach = (0.18 + Math.sin(e * Math.PI) * 0.12 + moodMix * 0.08 + revLevel * 0.06).toFixed(2);
-        coordRef.current.textContent = `X ${carX >= 0 ? '+' : ''}${carX.toFixed(2)}  ·  YAW ${Math.round(
-          THREE.MathUtils.radToDeg(carYaw)
-        )}°  ·  MACH ${mach}`;
+        const kmhLabel = Math.round(350 * (0.3 + Math.sin(e * Math.PI) * 0.35 + moodMix * 0.35));
+        coordRef.current.textContent =
+          smoothP < 0.5
+            ? `WIND TUNNEL · ${kmhLabel} KM/H`
+            : `DYNO TEST · ${Math.round(THREE.MathUtils.radToDeg(carYaw))}°`;
       }
 
       // Live RPM tachometer ring & digital speed on Page 2
@@ -818,74 +811,45 @@ export default function StoryPagesSection({ modelUrl = '/lambo.glb', customizati
       className="relative z-30 w-full h-[280vh] bg-[#050507] border-t border-white/10"
     >
       <div className="sticky top-0 w-full h-screen min-h-[620px] overflow-hidden">
-        {/* WORLD 1 BACKDROP: Cold Architectural Wind-Tunnel Cyan */}
+        {/* WORLD 1 BACKDROP: Clean Photographic Obsidian Wind-Tunnel Studio */}
         <div
           ref={bgLayer1Ref}
           className="absolute inset-0 pointer-events-none"
           style={{
             background:
-              'radial-gradient(ellipse 68% 54% at 52% 56%, rgba(14, 72, 110, 0.36) 0%, rgba(7, 13, 22, 0.96) 56%, #05080d 100%)',
+              'radial-gradient(ellipse 68% 54% at 52% 58%, rgba(42, 44, 52, 0.42) 0%, rgba(12, 12, 16, 0.96) 56%, #060608 100%)',
           }}
         >
-          {/* Drafting edge ruler ticks */}
-          <div
-            className="absolute inset-x-0 top-0 h-5 opacity-25"
-            style={{
-              backgroundImage:
-                'repeating-linear-gradient(to right, rgba(125,211,252,0.5) 0, rgba(125,211,252,0.5) 1px, transparent 1px, transparent 28px)',
-            }}
-          />
-          <div
-            className="absolute inset-x-0 bottom-0 h-5 opacity-20"
-            style={{
-              backgroundImage:
-                'repeating-linear-gradient(to right, rgba(125,211,252,0.45) 0, rgba(125,211,252,0.45) 1px, transparent 1px, transparent 28px)',
-            }}
-          />
-          {/* Giant outlined numeral 01 */}
+          {/* Grounded subtle watermark echoing the hero LAMBO aesthetic */}
           <span
             aria-hidden="true"
-            className="absolute top-[8%] right-[4%] sm:right-[7%] font-bold leading-none select-none"
-            style={{
-              fontSize: 'clamp(9rem, 26vw, 22rem)',
-              color: 'transparent',
-              WebkitTextStroke: '1px rgba(125, 211, 252, 0.14)',
-            }}
+            className="absolute inset-x-0 top-1/2 -translate-y-[58%] text-center uppercase text-white/[0.045] leading-none tracking-[0.22em] pl-[0.22em] select-none whitespace-nowrap"
+            style={{ fontSize: 'clamp(5.5rem, 22vw, 19rem)' }}
           >
-            01
+            AERO
           </span>
+          {/* Subtle floor horizon hairline */}
+          <div className="absolute inset-x-0 bottom-[26%] h-[1px] bg-gradient-to-r from-transparent via-white/10 to-transparent" />
         </div>
 
-        {/* WORLD 2 BACKDROP: Molten V12 Redline Crimson Darkroom */}
+        {/* WORLD 2 BACKDROP: Deep Crimson Studio Darkroom */}
         <div
           ref={bgLayer2Ref}
           className="absolute inset-0 pointer-events-none"
           style={{
             opacity: 0,
             background:
-              'radial-gradient(ellipse 64% 58% at 34% 55%, rgba(190, 22, 28, 0.42) 0%, rgba(28, 7, 9, 0.94) 55%, #080304 100%)',
+              'radial-gradient(ellipse 64% 58% at 34% 55%, rgba(170, 20, 26, 0.36) 0%, rgba(22, 6, 8, 0.96) 55%, #060304 100%)',
           }}
         >
-          {/* Giant outlined numeral 02 */}
           <span
             aria-hidden="true"
-            className="absolute top-[6%] left-[4%] sm:left-[7%] font-bold leading-none select-none"
-            style={{
-              fontSize: 'clamp(9rem, 26vw, 22rem)',
-              color: 'transparent',
-              WebkitTextStroke: '1px rgba(255, 80, 80, 0.16)',
-            }}
+            className="absolute inset-x-0 top-1/2 -translate-y-[58%] text-center uppercase text-red-500/[0.05] leading-none tracking-[0.22em] pl-[0.22em] select-none whitespace-nowrap"
+            style={{ fontSize: 'clamp(5.5rem, 22vw, 19rem)' }}
           >
-            02
+            DYNO
           </span>
         </div>
-
-        {/* Sweeping laser scanline (Page 1 only) */}
-        <div
-          ref={scanLineRef}
-          className="absolute inset-y-0 w-[1px] bg-gradient-to-b from-transparent via-cyan-300 to-transparent pointer-events-none z-10"
-          style={{ left: '20%', opacity: 0.3 }}
-        />
 
         {/* Mid-transition diagonal light wipe */}
         <div
@@ -894,14 +858,14 @@ export default function StoryPagesSection({ modelUrl = '/lambo.glb', customizati
           style={{ opacity: 0 }}
         />
 
-        {/* Top-left / top-right architectural telemetry corners */}
-        <div className="absolute top-7 inset-x-6 sm:inset-x-10 z-30 flex items-center justify-between pointer-events-none text-[10px] uppercase tracking-[0.22em] text-zinc-400">
+        {/* Top-left / top-right minimal studio labels */}
+        <div className="absolute top-7 inset-x-6 sm:inset-x-10 z-30 flex items-center justify-between pointer-events-none text-[10px] uppercase tracking-[0.24em] text-zinc-400">
           <div className="flex items-center gap-2.5">
-            <span className="w-2 h-2 rounded-full bg-white/80" />
+            <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
             <span ref={stageBadgeRef}>01 · WIND TUNNEL</span>
           </div>
-          <span ref={coordRef} className="font-mono text-zinc-400/90 tabular-nums hidden sm:inline">
-            X +0.35 · YAW -97° · MACH 0.18
+          <span ref={coordRef} className="text-zinc-400/90 tabular-nums hidden sm:inline">
+            WIND TUNNEL · 105 KM/H
           </span>
         </div>
 
@@ -931,32 +895,28 @@ export default function StoryPagesSection({ modelUrl = '/lambo.glb', customizati
           </span>
         </div>
 
-        {/* PAGE 01 OVERLAY: WIND TUNNEL SCULPTURE */}
+        {/* PAGE 01 OVERLAY: CLEAN EDITORIAL AERODYNAMICS */}
         <div
           ref={page1GroupRef}
-          className="absolute inset-0 z-20 flex flex-col justify-between px-6 sm:px-12 lg:px-16 pt-20 pb-20 pointer-events-auto"
+          className="absolute inset-0 z-20 flex flex-col justify-between px-6 sm:px-12 lg:px-16 pt-20 pb-16 sm:pb-20 pointer-events-auto"
         >
-          <div className="max-w-[540px]">
+          <div className="max-w-[560px]">
             <div className="overflow-hidden">
               <div
                 ref={(el) => {
                   p1LinesRef.current[0] = el;
                 }}
-                className="will-change-transform flex items-center gap-3 text-[10.5px] uppercase tracking-[0.24em] text-cyan-300 font-semibold"
+                className="will-change-transform flex items-center gap-3 text-[11px] uppercase tracking-[0.26em] text-zinc-400"
               >
-                <span>
-                  <RevealText effect="scramble" delay={100}>Chapter 01</RevealText>
-                </span>
-                <span className="w-8 h-[1px] bg-cyan-300/60" />
-                <span>
-                  <RevealText effect="scramble" delay={220}>Airflow Architecture</RevealText>
-                </span>
+                <span className="text-white">01</span>
+                <span className="w-8 h-[1px] bg-white/30" />
+                <span>Aerodynamics</span>
               </div>
             </div>
             <h2
-              className="mt-3 text-white leading-[0.94] uppercase"
+              className="mt-3 text-white leading-[0.92] uppercase"
               style={{
-                fontSize: 'clamp(3rem, 6.4vw, 5.8rem)',
+                fontSize: 'clamp(3.2rem, 6.8vw, 6.2rem)',
               }}
             >
               <span className="block overflow-hidden">
@@ -966,7 +926,7 @@ export default function StoryPagesSection({ modelUrl = '/lambo.glb', customizati
                   }}
                   className="block will-change-transform"
                 >
-                  Carved by
+                  Shaped
                 </span>
               </span>
               <span className="block overflow-hidden">
@@ -974,24 +934,24 @@ export default function StoryPagesSection({ modelUrl = '/lambo.glb', customizati
                   ref={(el) => {
                     p1LinesRef.current[2] = el;
                   }}
-                  className="block will-change-transform text-cyan-200"
+                  className="block will-change-transform text-zinc-400"
                 >
-                  Velocity.
+                  For Speed.
                 </span>
               </span>
             </h2>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="overflow-hidden max-w-[360px]">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+            <div className="overflow-hidden max-w-[380px]">
               <p
                 ref={(el) => {
                   p1LinesRef.current[3] = el;
                 }}
-                className="will-change-transform text-[13px] sm:text-[14px] leading-[1.6] text-zinc-300/90"
+                className="will-change-transform text-[13.5px] sm:text-[15px] leading-[1.55] text-zinc-300/85"
               >
-                Watch live laminar flow hug the razor wedge profile — channeling air over the canopy
-                to generate relentless downforce without parasitic drag.
+                Every line on the body serves one job — cutting air cleanly at 350 km/h and
+                pressing all four wheels into the asphalt.
               </p>
             </div>
             <div className="overflow-hidden">
@@ -999,17 +959,34 @@ export default function StoryPagesSection({ modelUrl = '/lambo.glb', customizati
                 ref={(el) => {
                   p1LinesRef.current[4] = el;
                 }}
-                className="will-change-transform flex items-center gap-6 border border-cyan-300/20 bg-slate-950/45 backdrop-blur-md rounded-full px-5 py-2.5 text-[11px] uppercase tracking-[0.16em]"
+                className="will-change-transform flex items-end gap-7 sm:gap-9 border-t border-white/15 pt-3.5"
               >
-                <span>
-                  <strong className="text-white font-semibold tabular-nums">420 kg</strong>{' '}
-                  <span className="text-cyan-200/70">Downforce</span>
-                </span>
-                <span className="w-[1px] h-3.5 bg-white/15" />
-                <span>
-                  <strong className="text-white font-semibold tabular-nums">0.29</strong>{' '}
-                  <span className="text-cyan-200/70">Cd</span>
-                </span>
+                <div>
+                  <div className="text-[22px] sm:text-[26px] leading-none text-white tabular-nums">
+                    420 KG
+                  </div>
+                  <div className="mt-1 text-[10px] uppercase tracking-[0.22em] text-zinc-400">
+                    Downforce
+                  </div>
+                </div>
+                <div className="h-7 w-[1px] bg-white/15" />
+                <div>
+                  <div className="text-[22px] sm:text-[26px] leading-none text-white tabular-nums">
+                    0.29
+                  </div>
+                  <div className="mt-1 text-[10px] uppercase tracking-[0.22em] text-zinc-400">
+                    Drag Coeff.
+                  </div>
+                </div>
+                <div className="h-7 w-[1px] bg-white/15 hidden sm:block" />
+                <div className="hidden sm:block">
+                  <div className="text-[22px] sm:text-[26px] leading-none text-white tabular-nums">
+                    1,520 KG
+                  </div>
+                  <div className="mt-1 text-[10px] uppercase tracking-[0.22em] text-zinc-400">
+                    Dry Weight
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -1181,15 +1158,15 @@ export default function StoryPagesSection({ modelUrl = '/lambo.glb', customizati
 
         {/* Bottom razor-thin chapter progress line */}
         <div className="absolute bottom-7 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 pointer-events-none">
-          <span className="text-[9.5px] uppercase tracking-[0.22em] text-cyan-200/80">01</span>
+          <span className="text-[9.5px] uppercase tracking-[0.22em] text-zinc-300">01</span>
           <div className="w-28 sm:w-44 h-[2px] rounded-full bg-white/15 overflow-hidden">
             <div
               ref={navPillRef}
-              className="h-full bg-gradient-to-r from-cyan-300 via-white to-red-500"
+              className="h-full bg-gradient-to-r from-white via-zinc-300 to-red-500"
               style={{ width: '0%' }}
             />
           </div>
-          <span className="text-[9.5px] uppercase tracking-[0.22em] text-red-300/80">02</span>
+          <span className="text-[9.5px] uppercase tracking-[0.22em] text-red-400">02</span>
         </div>
       </div>
     </section>
