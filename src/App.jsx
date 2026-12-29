@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Lenis from 'lenis';
-import CarOrbitScene from './components/CarOrbitScene.jsx';
+import { SharedCarContext } from './context/SharedCarContext.jsx';
+import SharedCarStage from './components/SharedCarStage.jsx';
 import EditorialTrailSection from './components/EditorialTrailSection.jsx';
 import StoryPagesSection from './components/StoryPagesSection.jsx';
 import TextScrollPages from './components/TextScrollPages.jsx';
@@ -80,6 +81,18 @@ export default function App() {
   const [activeTab, setActiveTab] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeModal, setActiveModal] = useState(null);
+  const [loadState, setLoadState] = useState({ progress: 0, loaded: false, error: null });
+
+  const slotsRef = useRef({
+    story: null,
+    disassembly: null,
+    tunnel: null,
+  });
+  const sharedCarValue = useMemo(() => ({ slotsRef }), []);
+
+  const handleLoadState = useCallback((next) => {
+    setLoadState((prev) => ({ ...prev, ...next }));
+  }, []);
 
   const [customization, setCustomization] = useState({
     paint: 'original',
@@ -207,7 +220,8 @@ export default function App() {
   const modalData = activeModal ? MODAL_CONTENT[activeModal] : null;
 
   return (
-    <div className="relative w-full min-h-screen bg-obsidian text-zinc-100">
+    <SharedCarContext.Provider value={sharedCarValue}>
+      <div className="relative w-full min-h-screen bg-obsidian text-zinc-100">
       {/* SCROLLABLE 600VH TRACK (Drives 360° camera orbit) */}
       <div
         id="scroll-track"
@@ -226,15 +240,27 @@ export default function App() {
         </span>
       </div>
 
-      {/* LAYER 1: FIXED THREE.JS 3D CANVAS (lambo.glb + studio turntable) */}
-      <CarOrbitScene
+      {/* LAYER 1: SINGLE SHARED THREE.JS CANVAS (loads lambo.glb ONCE for all 4 3D sections) */}
+      <SharedCarStage
         modelUrl="/lambo.glb"
         customization={customization}
         autoTour={autoTour}
         customizerPinned={customizerPinned}
         onStopAutoTour={stopAutoTour}
-        uiRefs={uiRefs}
+        onLoadState={handleLoadState}
+        heroRefs={uiRefs}
+        slotsRef={slotsRef}
       />
+
+      {loadState.error ? (
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full bg-red-900/90 border border-red-500/40 text-xs text-red-100 backdrop-blur-md">
+          {loadState.error}
+        </div>
+      ) : !loadState.loaded ? (
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full glass-pill text-xs text-zinc-200 tabular-nums pointer-events-none">
+          Loading Lamborghini model… {loadState.progress}%
+        </div>
+      ) : null}
 
       {/* LAYER 2: DYNAMIC 3D-TO-2D SVG LEADER LINE (SPECS -> FENDER) */}
       <svg
@@ -1049,20 +1075,18 @@ export default function App() {
       <EditorialTrailSection />
 
       {/* TWO ANIMATED STORY PAGES WHERE THE CAR DRIVES FROM PAGE 1 -> PAGE 2 */}
-      <StoryPagesSection modelUrl="/lambo.glb" customization={customization} />
+      <StoryPagesSection />
 
       {/* PAGE 03: WORD-BY-WORD SPOTLIGHT SCROLL REVEAL */}
       <TextScrollPages />
 
       {/* PAGE 04: 3D EXPLODED DISASSEMBLY OVERLAPPED BY TUNNEL FOOTER */}
       <div className="relative">
-        <DisassemblyPage modelUrl="/lambo.glb" customization={customization} />
+        <DisassemblyPage />
 
         {/* INFINITE CAR TUNNEL FOOTER (overlaps bottom of Page 04 smoothly) */}
-        <div className="relative z-40 -mt-[100vh]">
+        <div className="relative -mt-[100vh]">
           <TunnelFooter
-            modelUrl="/lambo.glb"
-            customization={customization}
             onOpenModal={openModal}
             onBackToTop={() => {
               stopAutoTour();
@@ -1072,5 +1096,6 @@ export default function App() {
         </div>
       </div>
     </div>
+    </SharedCarContext.Provider>
   );
 }
