@@ -73,4 +73,4 @@ npm run preview
 - **Developer:** Vijay Singh Dobal
 - **Email:** [vijaydobal23@gmail.com](mailto:vijaydobal23@gmail.com)
 - **GitHub:** [github.com/vijaydobal23-bca](https://github.com/vijaydobal23-bca)
-- **Repository:** [github.com/vijaydobal23-bca/car](https://github.com/vijaydobal23-bca/car)
+- **Repository:** [github.com/vijaydobal23-bca/car](https://github.com/vijaydobal23-bca/car).
